@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Link & Wheel">
+  <title>YouTube Link Sorter & Name Selector Wheel</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f6f8;
+      color: #333;
+      max-width: 1050px;
+      margin: 20px auto;
+      padding: 15px;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 5px;
+      font-size: 24px;
+    }
+
+    .stats-summary {
+      text-align: center;
+      font-weight: bold;
+      color: #7f8c8d;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 18px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      margin-bottom: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    input, select, button, textarea {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      resize: vertical;
+      box-sizing: border-box;
+      font-family: monospace;
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      border: 2px solid #3498db;
+    }
+
+    button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover { background-color: #2980b9; }
+
+    .random-btn { background-color: #8e44ad; }
+    .random-btn:hover { background-color: #71368a; }
+
+    .backup-btn { background-color: #2ecc71; }
+    .backup-btn:hover { background-color: #27ae60; }
+
+    .dedup-btn { background-color: #e67e22; }
+    .dedup-btn:hover { background-color: #d35400; }
+
+    .danger-btn { background-color: #e74c3c; }
+    .danger-btn:hover { background-color: #c0392b; }
+
+    .see-more-btn {
+      background-color: #e2e8f0;
+      color: #2c3e50;
+      width: 100%;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .see-more-btn:hover { background-color: #cbd5e1; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .modal-content input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      margin: 10px 0;
+      font-family: monospace;
+    }
+
+    .piles-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 15px;
+    }
+
+    .pile {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      border-top: 4px solid #3498db;
+    }
+
+    .pile.fantastic {
+      border-top-color: #f1c40f;
+      background-color: #fffdf0;
+    }
+
+    .pile h3 {
+      margin-top: 0;
+      color: #2c3e50;
+      font-size: 16px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pile-count-badge {
+      background-color: #e2e8f0;
+      color: #475569;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .link-card {
+      background: #fafafa;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .link-card a {
+      color: #2980b9;
+      text-decoration: none;
+      font-weight: bold;
+      word-break: break-all;
+      font-size: 14px;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .link-card a:hover { text-decoration: underline; }
+
+    .inline-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .inline-controls input[type="number"] { width: 65px; padding: 6px; }
+    .inline-controls input[type="text"] { width: 80px; padding: 6px; }
+
+    .fantastic-toggle {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #d4ac0d;
+    }
+
+    .delete-btn {
+      background-color: transparent;
+      color: #999;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .delete-btn:hover {
+      color: #e74c3c;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #666;
+      margin-top: -5px;
+      margin-bottom: 10px;
+    }
+
+    .wheel-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    #wheelCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      background-color: #fff;
+    }
+
+    .wheel-pointer {
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 25px solid #e74c3c;
+      margin-bottom: -25px;
+      z-index: 10;
+    }
+
+    .selected-name-banner {
+      font-size: 20px;
+      font-weight: bold;
+      color: #8e44ad;
+      text-align: center;
+      min-height: 30px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>YouTube Link Sorter & Name Selector Wheel</h1>
+  <div class="stats-summary" id="totalSummary">Total Links: 0</div>
+
+  <!-- Random Name Wheel Card -->
+  <div class="card">
+    <h2>🎯 Random Name Selector Wheel</h2>
+    <div class="form-group">
+      <input type="text" id="wheelSearchInput" placeholder="🔍 Search or type exact name to delete..." oninput="drawWheel()" style="flex: 1; min-width: 200px;">
+      <button type="button" class="backup-btn" onclick="copyAllNames()">📋 Copy All Names</button>
+      <button type="button" class="danger-btn" onclick="removeSpecificName()">🗑️ Remove Name</button>
+      <button type="button" class="dedup-btn" onclick="removeDuplicateNames()">🧹 Remove Duplicates</button>
+    </div>
+    <div class="wheel-container">
+      <div class="selected-name-banner" id="winnerDisplay">Click Spin to Pick a Name!</div>
+      <div class="wheel-pointer"></div>
+      <canvas id="wheelCanvas" width="360" height="360"></canvas>
+      <button type="button" class="random-btn" style="font-size: 16px; padding: 12px 30px;" onclick="spinWheel()">🎡 Spin Wheel!</button>
+    </div>
+
+    <!-- Single Name Input -->
+    <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+      <h4>➕ Add Single Name (<span id="totalNamesCount">0</span> Names Loaded)</h4>
+      <div class="form-group" style="margin-bottom:0;">
+        <input type="text" id="newNameInput" placeholder="Enter name..." style="flex:1; min-width: 160px;">
+        <button type="button" onclick="addNewName()">Add Name</button>
+      </div>
+    </div>
+
+    <!-- Bulk Name Input -->
+    <div style="margin-top: 15px;">
+      <h4>📥 Smart Bulk Name Dump (Paste multiple names separated by lines or commas)</h4>
+      <textarea id="bulkNameInput" placeholder="Paste multiple names here (one per line or comma separated)..." style="height: 90px;"></textarea>
+      <div style="margin-top: 8px;">
+        <button type="button" onclick="dumpNames()">Parse & Add All Names</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Section -->
+  <div class="card">
+    <h2>What are you feeling today?</h2>
+    <p>Select how much time you have or pick a random video from your chosen category:</p>
+    <div class="form-group">
+      <input type="text" id="linkSearchInput" placeholder="🔍 Search links by title or URL..." oninput="renderLinks()" style="flex: 1; min-width: 220px;">
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <select id="moodFilter" onchange="renderLinks()" style="flex: 1; min-width: 200px;">
+        <option value="all">Show All Piles</option>
+        <option value="p1-10">Quick Break (1 - 10 mins)</option>
+        <option value="p11-20">Short Watch (11 - 20 mins)</option>
+        <option value="p21-30">Medium Session (21 - 30 mins)</option>
+        <option value="p31-60">Deep Dive (31 - 60 mins)</option>
+        <option value="p60plus">Long Form (60+ mins)</option>
+        <option value="pFantastic">✨ Pure Magic (0 Mins or "F")</option>
+      </select>
+      <button type="button" class="random-btn" onclick="pickRandomLink()">🎲 Pick Random Video</button>
+    </div>
+  </div>
+
+  <!-- Single Link Manual Input -->
+  <div class="card">
+    <h3>🔗 Add Single Link</h3>
+    <div class="form-group" style="margin-bottom: 0;">
+      <input type="url" id="singleUrl" placeholder="Paste single URL here..." style="flex: 2; min-width: 220px;">
+      <input type="number" inputmode="numeric" id="singleMins" placeholder="Mins" style="width: 75px;">
+      <input type="text" id="singleStart" placeholder="Start (e.g. 5m30s)" style="width: 130px;">
+      <label class="fantastic-toggle" style="align-self: center;">
+        <input type="checkbox" id="singleFantastic"> ✨ F
+      </label>
+      <button type="button" onclick="addSingleLink()">Add Link</button>
+    </div>
+  </div>
+
+  <!-- Smart Bulk Link Dump Section -->
+  <div class="card">
+    <h3>📥 Smart Bulk Dump (Raw Links OR JSON Data)</h3>
+    <p class="hint">Type or paste raw text links OR JSON objects directly into the text box below!</p>
+    <textarea id="bulkInput" placeholder="Paste raw text links or JSON snippets here..."></textarea>
+    <div style="margin-top: 10px;">
+      <button type="button" onclick="dumpLinks()">Parse & Add All Links</button>
+    </div>
+  </div>
+
+  <!-- Backup & Management -->
+  <div class="card">
+    <h3>Backup & Save</h3>
+    <div class="form-group" style="align-items: center; margin-bottom: 0; flex-wrap: wrap;">
+      <button type="button" class="backup-btn" onclick="exportLinks()">📥 Download Backup File</button>
+      <label style="cursor: pointer; font-size: 14px; font-weight: bold; align-self: center;">
+        📂 Restore Backup File:
+        <input type="file" accept=".json" onchange="importLinks(event)">
+      </label>
+      <button type="button" class="dedup-btn" onclick="removeDuplicates()">🧹 Remove Duplicate Links</button>
+      <button type="button" class="danger-btn" onclick="clearAllLinks()" style="margin-left: auto;">⚠️ Clear All Links</button>
+    </div>
+  </div>
+
+  <!-- Random Link Display Modal -->
+  <div id="randomModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top:0;">🎲 Your Random Pick:</h3>
+      <input type="text" id="randomUrlOutput" readonly onclick="this.select()">
+      <div style="display:flex; gap:10px; margin-top:15px; flex-wrap: wrap;">
+        <button type="button" class="backup-btn" onclick="copyRandomUrl()">📋 Copy Link</button>
+        <button type="button" class="danger-btn" onclick="removeCurrentRandomLink()">🗑️ Remove This Link</button>
+        <button type="button" onclick="closeModal()" style="margin-left: auto;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Piles Container -->
+  <div class="piles-container">
+    <div class="pile" id="p1-10">
+      <h3>⚡ 1 - 10 Minutes <span class="pile-count-badge" id="count-1-10">0</span></h3>
+      <ul id="list-1-10"></ul>
+      <button type="button" class="see-more-btn" id="btn-1-10" style="display:none;" onclick="toggleSeeMore('1-10')">Show More</button>
+    </div>
+
+    <div class="pile" id="p11-20">
+      <h3>☕ 11 - 20 Minutes <span class="pile-count-badge" id="count-11-20">0</span></h3>
+      <ul id="list-11-20"></ul>
+      <button type="button" class="see-more-btn" id="btn-11-20" style="display:none;" onclick="toggleSeeMore('11-20')">Show More</button>
+    </div>
+
+    <div class="pile" id="p21-30">
+      <h3>🎧 21 - 30 Minutes <span class="pile-count-badge" id="count-21-30">0</span></h3>
+      <ul id="list-21-30"></ul>
+      <button type="button" class="see-more-btn" id="btn-21-30" style="display:none;" onclick="toggleSeeMore('21-30')">Show More</button>
+    </div>
+
+    <div class="pile" id="p31-60">
+      <h3>🍿 31 - 60 Minutes <span class="pile-count-badge" id="count-31-60">0</span></h3>
+      <ul id="list-31-60"></ul>
+      <button type="button" class="see-more-btn" id="btn-31-60" style="display:none;" onclick="toggleSeeMore('31-60')">Show More</button>
+    </div>
+
+    <div class="pile" id="p60plus">
+      <h3>🎬 60+ Minutes <span class="pile-count-badge" id="count-60plus">0</span></h3>
+      <ul id="list-60plus"></ul>
+      <button type="button" class="see-more-btn" id="btn-60plus" style="display:none;" onclick="toggleSeeMore('60plus')">Show More</button>
+    </div>
+
+    <div class="pile fantastic" id="pFantastic">
+      <h3>⭐ "F" for Fantastic (0 mins / ✨) <span class="pile-count-badge" id="count-fantastic">0</span></h3>
+      <ul id="list-fantastic"></ul>
+      <button type="button" class="see-more-btn" id="btn-fantastic" style="display:none;" onclick="toggleSeeMore('fantastic')">Show More</button>
+    </div>
+  </div>
+
+  <script>
+    const initialNames = ["Alice", "Bob", "Charlie", "Diana", "Ethan", "Fiona"];
+
+    let nameList = JSON.parse(localStorage.getItem('myWheelNames')) || initialNames;
+    let currentRandomLinkId = null;
+    let expandedCategories = {};
+    let links = JSON.parse(localStorage.getItem('myPiledLinks')) || [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderLinks();
+      drawWheel();
+      document.getElementById('totalNamesCount').textContent = nameList.length;
+    });
+
+    let startAngle = 0;
+    let isSpinning = false;
+
+    function getFilteredNames() {
+      const query = (document.getElementById('wheelSearchInput')?.value || '').toLowerCase().trim();
+      if (!query) return nameList;
+      return nameList.filter(name => name.toLowerCase().includes(query));
+    }
+
+    function drawWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      if (!canvas.getContext) return;
+      const ctx = canvas.getContext('2d');
+      const outsideRadius = 170;
+      const textRadius = 120;
+      const insideRadius = 30;
+
+      ctx.clearRect(0, 0, 360, 360);
+
+      const activeNames = getFilteredNames();
+      const numOptions = activeNames.length;
+      if (numOptions === 0) return;
+      const arc = Math.PI / (numOptions / 2);
+
+      const colors = ["#3498db", "#e74c3c", "#2ecc71", "#f1c40f", "#9b59b6", "#1abc9c", "#e67e22"];
+
+      for (let i = 0; i < numOptions; i++) {
+        const angle = startAngle + i * arc;
+        ctx.fillStyle = colors[i % colors.length];
+
+        ctx.beginPath();
+        ctx.arc(180, 180, outsideRadius, angle, angle + arc, false);
+        ctx.arc(180, 180, insideRadius, angle + arc, angle, true);
+        ctx.stroke();
+        ctx.fill();
+
+        ctx.save();
+        ctx.fillStyle = "white";
+        ctx.translate(180 + Math.cos(angle + arc / 2) * textRadius, 180 + Math.sin(angle + arc / 2) * textRadius);
+        ctx.rotate(angle + arc / 2 + Math.PI / 2);
+
+        let text = activeNames[i];
+        if (text.length > 12) text = text.substring(0, 10) + '..';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(text, -ctx.measureText(text).width / 2, 0);
+        ctx.restore();
+      }
+    }
+
+    function spinWheel() {
+      const activeNames = getFilteredNames();
+      if (isSpinning || activeNames.length === 0) return;
+      isSpinning = true;
+
+      document.getElementById('winnerDisplay').textContent = "Spinning...";
+
+      const spinAngleStart = Math.random() * 10 + 20;
+      let spinTime = 0;
+      const spinTimeTotal = Math.random() * 3000 + 4000;
+
+      function rotateWheel() {
+        spinTime += 30;
+        if (spinTime >= spinTimeTotal) {
+          stopRotateWheel();
+          return;
+        }
+        const spinAngle = spinAngleStart - easeOut(spinTime, 0, spinAngleStart, spinTimeTotal);
+        startAngle += (spinAngle * Math.PI / 180);
+        drawWheel();
+        setTimeout(rotateWheel, 30);
+      }
+
+      rotateWheel();
+    }
+
+    function stopRotateWheel() {
+      isSpinning = false;
+      const activeNames = getFilteredNames();
+      const numOptions = activeNames.length;
+      const arc = Math.PI / (numOptions / 2);
+      const degrees = startAngle * 180 / Math.PI + 90;
+      const arDegrees = arc * 180 / Math.PI;
+      const index = Math.floor((360 - (degrees % 360)) / arDegrees) % numOptions;
+
+      const winningName = activeNames[(index + numOptions) % numOptions];
+      document.getElementById('winnerDisplay').textContent = "🎉 Winner: " + winningName;
+    }
+
+    function easeOut(t, b, c, d) {
+      const ts = (t /= d) * t;
+      const tc = ts * t;
+      return b + c * (tc + -3 * ts + 3 * t);
+    }
+
+    function addNewName() {
+      const val = document.getElementById('newNameInput').value.trim();
+      if (!val) return;
+
+      nameList.push(val);
+      localStorage.setItem('myWheelNames', JSON.stringify(nameList));
+      document.getElementById('newNameInput').value = '';
+      document.getElementById('totalNamesCount').textContent = nameList.length;
+      drawWheel();
+      alert(`Added "${val}" to the wheel!`);
+    }
+
+    function dumpNames() {
+      const rawText = document.getElementById('bulkNameInput').value.trim();
+      if (!rawText) {
+        alert("Please paste names into the bulk text box first!");
+        return;
+      }
+
+      let parsedNames = rawText.split(/[\n,]+/).map(n => n.trim()).filter(n => n.length > 0);
+
+      if (parsedNames.length === 0) {
+        alert("No valid names found.");
+        return;
+      }
+
+      nameList.push(...parsedNames);
+      localStorage.setItem('myWheelNames', JSON.stringify(nameList));
+      document.getElementById('bulkNameInput').value = '';
+      document.getElementById('totalNamesCount').textContent = nameList.length;
+      drawWheel();
+      alert(`Successfully added ${parsedNames.length} names to the wheel!`);
+    }
+
+    function copyAllNames() {
+      if (nameList.length === 0) {
+        alert("No names currently on the wheel to copy!");
+        return;
+      }
+      const namesString = nameList.join("\n");
+      navigator.clipboard.writeText(namesString).then(() => {
+        alert(`📋 Copied ${nameList.length} names to clipboard! You can now paste them directly into a document.`);
+      }).catch(err => {
+        alert("Failed to copy automatically. Here are your names:\n\n" + namesString);
+      });
+    }
+
+    function removeSpecificName() {
+      const query = document.getElementById('wheelSearchInput').value.trim();
+      if (!query) {
+        alert("Type the name you want to remove into the wheel search bar first!");
+        return;
+      }
+
+      const initialLength = nameList.length;
+      nameList = nameList.filter(name => name.toLowerCase() !== query.toLowerCase());
+
+      const removedCount = initialLength - nameList.length;
+      if (removedCount === 0) {
+        alert(`No exact match found for "${query}".`);
+        return;
+      }
+
+      localStorage.setItem('myWheelNames', JSON.stringify(nameList));
+      document.getElementById('totalNamesCount').textContent = nameList.length;
+      document.getElementById('wheelSearchInput').value = '';
+      drawWheel();
+      alert(`🗑️ Removed ${removedCount} matching name(s) from the wheel!`);
+    }
+
+    function removeDuplicateNames() {
+      if (nameList.length === 0) {
+        alert("No names to check!");
+        return;
+      }
+      const initialCount = nameList.length;
+      const uniqueNames = [];
+      const seen = new Set();
+
+      nameList.forEach(name => {
+        const clean = name.trim().toLowerCase();
+        if (!seen.has(clean)) {
+          seen.add(clean);
+          uniqueNames.push(name);
+        }
+      });
+
+      const removedCount = initialCount - uniqueNames.length;
+      nameList = uniqueNames;
+      localStorage.setItem('myWheelNames', JSON.stringify(nameList));
+      document.getElementById('totalNamesCount').textContent = nameList.length;
+      drawWheel();
+      alert(`🧹 Removed ${removedCount} duplicate names from the wheel!`);
+    }
+
+    function addSingleLink() {
+      const urlInput = document.getElementById('singleUrl').value.trim();
+      if (!urlInput) {
+        alert("Please enter a link first!");
+        return;
+      }
+
+      let cleanUrl = urlInput;
+      if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+        cleanUrl = 'https://' + cleanUrl;
+      }
+
+      let title = cleanUrl;
+      try {
+        const parsed = new URL(cleanUrl);
+        title = parsed.hostname + (parsed.pathname !== '/' ? parsed.pathname : '');
+      } catch(e) {}
+
+      const mins = parseInt(document.getElementById('singleMins').value, 10) || 0;
+      const start = document.getElementById('singleStart').value.trim();
+      const isFantastic = document.getElementById('singleFantastic').checked;
+
+      links.push({
+        id: Date.now() + Math.random(),
+        title: title,
+        baseUrl: cleanUrl,
+        minutes: mins,
+        timestamp: start,
+        isFantastic: isFantastic
+      });
+
+      saveAndRender();
+
+      document.getElementById('singleUrl').value = '';
+      document.getElementById('singleMins').value = '';
+      document.getElementById('singleStart').value = '';
+      document.getElementById('singleFantastic').checked = false;
+    }
+
+    function dumpLinks() {
+      const rawText = document.getElementById('bulkInput').value.trim();
+      if (!rawText) {
+        alert("Please paste text or JSON into the text box first!");
+        return;
+      }
+
+      let count = 0;
+      const lines = rawText.split('\n');
+
+      lines.forEach((line, idx) => {
+        if (!line.trim()) return;
+
+        const urlMatch = line.match(/(https?:\/\/[^\s\)\],]+)/i);
+        if (!urlMatch) return;
+
+        const rawUrl = urlMatch[1];
+        let extractedTimestamp = '';
+        let extractedMinutes = 0;
+        let isFantastic = false;
+
+        if (/([#\[\(\s]f[\]\)\s]|\bfantastic\b|✨)/i.test(line)) {
+          isFantastic = true;
+        }
+
+        try {
+          const parsedUrl = new URL(rawUrl);
+          if (parsedUrl.searchParams.has('t')) {
+            extractedTimestamp = parsedUrl.searchParams.get('t');
+          }
+        } catch(e) {}
+
+        if (!extractedTimestamp) {
+          const timeParenMatch = line.match(/(?:\(|@|at\s*|start\s*|^|\s)(\d{1,2}:(?:\d{2}:)?\d{2})(?:\)|,|\s|$)/i);
+          if (timeParenMatch) {
+            const rawTime = timeParenMatch[1];
+            const parts = rawTime.split(':').map(Number);
+            if (parts.length === 2) extractedTimestamp = `${parts[0]}m${parts[1]}s`;
+            else if (parts.length === 3) extractedTimestamp = `${parts[0]}h${parts[1]}m${parts[2]}s`;
+          }
+        }
+
+        const minMatch = line.match(/(\d+)\s*(?:mins?|minutes?|m\b)/i);
+        if (minMatch) extractedMinutes = parseInt(minMatch[1], 10);
+
+        let title = rawUrl;
+        try {
+          const parsed = new URL(rawUrl);
+          title = parsed.hostname + (parsed.pathname !== '/' ? parsed.pathname : '');
+        } catch(e) {}
+
+        links.push({
+          id: Date.now() + idx + Math.random(),
+          title: title,
+          baseUrl: rawUrl,
+          minutes: extractedMinutes,
+          timestamp: extractedTimestamp,
+          isFantastic: isFantastic
+        });
+
+        count++;
+      });
+
+      if (count === 0) {
+        alert("No valid URLs found.");
+        return;
+      }
+
+      saveAndRender();
+      document.getElementById('bulkInput').value = '';
+      alert(`Added ${count} links!`);
+    }
+
+    function removeDuplicates() {
+      if (links.length === 0) {
+        alert("No links to check!");
+        return;
+      }
+
+      const seen = new Set();
+      const uniqueLinks = [];
+      let removedCount = 0;
+
+      links.forEach(link => {
+        const normalizedUrl = link.baseUrl.trim().toLowerCase();
+        if (seen.has(normalizedUrl)) {
+          removedCount++;
+        } else {
+          seen.add(normalizedUrl);
+          uniqueLinks.push(link);
+        }
+      });
+
+      links = uniqueLinks;
+      saveAndRender();
+      alert(`🧹 Removed ${removedCount} duplicate links successfully!`);
+    }
+
+    function isLinkFantastic(link) {
+      return link.isFantastic || link.minutes === 0;
+    }
+
+    function pickRandomLink() {
+      if (links.length === 0) {
+        alert("No links saved yet!");
+        return;
+      }
+
+      const filterVal = document.getElementById('moodFilter').value;
+      let eligibleLinks = [];
+
+      if (filterVal === 'all') eligibleLinks = [...links];
+      else if (filterVal === 'pFantastic') eligibleLinks = links.filter(l => isLinkFantastic(l));
+      else if (filterVal === 'p1-10') eligibleLinks = links.filter(l => !isLinkFantastic(l) && l.minutes >= 1 && l.minutes <= 10);
+      else if (filterVal === 'p11-20') eligibleLinks = links.filter(l => !isLinkFantastic(l) && l.minutes >= 11 && l.minutes <= 20);
+      else if (filterVal === 'p21-30') eligibleLinks = links.filter(l => !isLinkFantastic(l) && l.minutes >= 21 && l.minutes <= 30);
+      else if (filterVal === 'p31-60') eligibleLinks = links.filter(l => !isLinkFantastic(l) && l.minutes >= 31 && l.minutes <= 60);
+      else if (filterVal === 'p60plus') eligibleLinks = links.filter(l => !isLinkFantastic(l) && l.minutes > 60);
+
+      if (eligibleLinks.length === 0) {
+        alert("No links found in this category!");
+        return;
+      }
+
+      const randomItem = eligibleLinks[Math.floor(Math.random() * eligibleLinks.length)];
+      currentRandomLinkId = randomItem.id;
+      const targetUrl = getFinalUrl(randomItem.baseUrl, randomItem.timestamp);
+
+      const outputInput = document.getElementById('randomUrlOutput');
+      outputInput.value = targetUrl;
+      document.getElementById('randomModal').style.display = 'flex';
+      outputInput.select();
+    }
+
+    function removeCurrentRandomLink() {
+      if (!currentRandomLinkId) return;
+      deleteLink(currentRandomLinkId);
+      closeModal();
+      alert("Link deleted successfully!");
+    }
+
+    function copyRandomUrl() {
+      const outputInput = document.getElementById('randomUrlOutput');
+      navigator.clipboard.writeText(outputInput.value).then(() => {
+        alert("Copied to clipboard!");
+      });
+    }
+
+    function closeModal() {
+      document.getElementById('randomModal').style.display = 'none';
+      currentRandomLinkId = null;
+    }
+
+    function updateLink(id, field, value) {
+      const item = links.find(l => l.id === id);
+      if (!item) return;
+
+      if (field === 'minutes') item.minutes = parseInt(value) || 0;
+      else if (field === 'timestamp') item.timestamp = value.trim();
+      else if (field === 'isFantastic') item.isFantastic = value;
+
+      saveAndRender();
+    }
+
+    function deleteLink(id) {
+      links = links.filter(l => l.id !== id);
+      saveAndRender();
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('myPiledLinks', JSON.stringify(links));
+      renderLinks();
+    }
+
+    function toggleSeeMore(catKey) {
+      expandedCategories[catKey] = !expandedCategories[catKey];
+      renderLinks();
+    }
+
+    function getFinalUrl(baseUrl, timestamp) {
+      if (!timestamp) return baseUrl;
+      try {
+        const urlObj = new URL(baseUrl);
+        urlObj.searchParams.set('t', timestamp);
+        return urlObj.toString();
+      } catch(e) {
+        if (baseUrl.includes('?')) {
+          return `${baseUrl}&t=${encodeURIComponent(timestamp)}`;
+        }
+        return `${baseUrl}?t=${encodeURIComponent(timestamp)}`;
+      }
+    }
+
+    function renderLinks() {
+      const searchQuery = (document.getElementById('linkSearchInput')?.value || '').toLowerCase().trim();
+
+      let filteredLinks = links;
+      if (searchQuery) {
+        filteredLinks = links.filter(l =>
+          l.title.toLowerCase().includes(searchQuery) ||
+          l.baseUrl.toLowerCase().includes(searchQuery)
+        );
+      }
+
+      const categories = [
+        { key: '1-10', min: 1, max: 10 },
+        { key: '11-20', min: 11, max: 20 },
+        { key: '21-30', min: 21, max: 30 },
+        { key: '31-60', min: 31, max: 60 },
+        { key: '60plus', min: 61, max: 9999 }
+      ];
+
+      document.getElementById('totalSummary').textContent = `Total Links: ${links.length}`;
+
+      categories.forEach(cat => {
+        const listEl = document.getElementById(`list-${cat.key}`);
+        const countEl = document.getElementById(`count-${cat.key}`);
+        const btnEl = document.getElementById(`btn-${cat.key}`);
+
+        const catLinks = filteredLinks.filter(l => !isLinkFantastic(l) && l.minutes >= cat.min && l.minutes <= cat.max);
+        countEl.textContent = catLinks.length;
+
+        const isExpanded = expandedCategories[cat.key];
+        const displayLinks = isExpanded ? catLinks : catLinks.slice(0, 5);
+
+        listEl.innerHTML = '';
+        if (catLinks.length > 5) {
+          btnEl.style.display = 'block';
+          btnEl.textContent = isExpanded ? 'Show Less' : `Show More (${catLinks.length - 5} more)`;
+        } else {
+          btnEl.style.display = 'none';
+        }
+
+        displayLinks.forEach(link => {
+          listEl.appendChild(createLinkCard(link));
+        });
+      });
+
+      const fantListEl = document.getElementById('list-fantastic');
+      const fantCountEl = document.getElementById('count-fantastic');
+      const fantBtnEl = document.getElementById('btn-fantastic');
+
+      const fantLinks = filteredLinks.filter(l => isLinkFantastic(l));
+      fantCountEl.textContent = fantLinks.length;
+
+      const isFantExpanded = expandedCategories['fantastic'];
+      const displayFantLinks = isFantExpanded ? fantLinks : fantLinks.slice(0, 5);
+
+      fantListEl.innerHTML = '';
+      if (fantLinks.length > 5) {
+        fantBtnEl.style.display = 'block';
+        fantBtnEl.textContent = isFantExpanded ? 'Show Less' : `Show More (${fantLinks.length - 5} more)`;
+      } else {
+        fantBtnEl.style.display = 'none';
+      }
+
+      displayFantLinks.forEach(link => {
+        fantListEl.appendChild(createLinkCard(link));
+      });
+    }
+
+    function createLinkCard(link) {
+      const li = document.createElement('li');
+      li.className = 'link-card';
+
+      const finalUrl = getFinalUrl(link.baseUrl, link.timestamp);
+
+      li.innerHTML = `
+        <a href="${finalUrl}" target="_blank" title="${link.baseUrl}">${link.title}</a>
+        <div class="inline-controls">
+          <input type="number" inputmode="numeric" value="${link.minutes}" placeholder="Mins" onchange="updateLink(${link.id}, 'minutes', this.value)" title="Duration in minutes">
+          <input type="text" value="${link.timestamp || ''}" placeholder="Start" onchange="updateLink(${link.id}, 'timestamp', this.value)" title="Timestamp (e.g. 1m30s)">
+          <label class="fantastic-toggle" title="Mark as Fantastic">
+            <input type="checkbox" ${link.isFantastic ? 'checked' : ''} onchange="updateLink(${link.id}, 'isFantastic', this.checked)"> ✨
+          </label>
+          <button class="delete-btn" onclick="deleteLink(${link.id})" title="Delete">🗑️</button>
+        </div>
+      `;
+      return li;
+    }
+
+    function clearAllLinks() {
+      if (confirm("Are you sure you want to clear all saved links?")) {
+        links = [];
+        saveAndRender();
+      }
+    }
+
+    function exportLinks() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(links, null, 2));
+      const dlAnchorElem = document.createElement('a');
+      dlAnchorElem.setAttribute("href", dataStr);
+      dlAnchorElem.setAttribute("download", "youtube_links_backup.json");
+      document.body.appendChild(dlAnchorElem);
+      dlAnchorElem.click();
+      dlAnchorElem.remove();
+    }
+
+    function importLinks(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            links = imported;
+            saveAndRender();
+            alert("Successfully restored links from backup!");
+          } else {
+            alert("Invalid backup file format.");
+          }
+        } catch(err) {
+          alert("Error parsing JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>
